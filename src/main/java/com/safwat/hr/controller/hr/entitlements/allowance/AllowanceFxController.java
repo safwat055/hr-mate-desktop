@@ -130,6 +130,8 @@ public class AllowanceFxController implements Initializable {
     @FXML
     private TableColumn<AllowanceResultDto.AllowanceLineDto, AllowanceResultDto.AllowanceLineDto.Source> col_source;
     @FXML
+    private TableColumn<AllowanceResultDto.AllowanceLineDto, AllowanceResultDto.AllowanceLineDto> col_window;
+    @FXML
     private TableColumn<AllowanceResultDto.AllowanceLineDto, Void> col_actions;
     @FXML
     private Button btn_manageSectors;
@@ -1109,6 +1111,23 @@ public class AllowanceFxController implements Initializable {
             }
         });
 
+        // 🆕 فترة الاستحقاق (للعرض فقط — التعديل من شاشة "تعديل" )
+        col_window.setCellValueFactory(d ->
+                new javafx.beans.property.SimpleObjectProperty<>(d.getValue()));
+        col_window.setCellFactory(tc -> new TableCell<>() {
+            @Override
+            protected void updateItem(AllowanceResultDto.AllowanceLineDto line, boolean empty) {
+                super.updateItem(line, empty);
+                setStyle("-fx-alignment: CENTER;");
+
+                if (empty || line == null || isVirtualLine(line.code())) {
+                    setText(null);
+                    return;
+                }
+                setText(windowText(line.activeFrom(), line.activeTo()));
+            }
+        });
+
         // المصدر
         col_source.setCellValueFactory(d ->
                 new javafx.beans.property.SimpleObjectProperty<>(d.getValue().source()));
@@ -1230,17 +1249,13 @@ public class AllowanceFxController implements Initializable {
             return;
         }
 
-        LocalDate fromDate = getCalculationDate();
-        if (fromDate == null) {
-            showError("اكتب تاريخ احتساب صحيح أولاً (سيُستخدم كتاريخ بداية البدل)");
-            return;
-        }
-
+        // value = null → البدل يتحسب تلقائي. فترة الاستحقاق (بداية/نهاية) بتتحدد
+        // بعد الإضافة من زر "تعديل" (شاشة AllowanceOverrideDialog).
         AllowanceResultDto.AddAllowanceRequest req = new AllowanceResultDto.AddAllowanceRequest(
                 selected.getCode(),
-                fromDate,
                 null,
-                BigDecimal.ZERO
+                null,
+                null
         );
 
         btn_addAllowance.setDisable(true);
@@ -1263,6 +1278,13 @@ public class AllowanceFxController implements Initializable {
                     showError("خطأ في الإضافة: " + err);
                 }
         );
+    }
+
+    private String windowText(LocalDate from, LocalDate to) {
+        if (from == null && to == null) return "—";
+        if (from != null && to != null) return from.format(DATE_FMT) + "  →  " + to.format(DATE_FMT);
+        if (from != null) return "من " + from.format(DATE_FMT);
+        return "حتى " + to.format(DATE_FMT);
     }
 
     private void handleDeleteAllowance(String code) {
@@ -1386,6 +1408,7 @@ public class AllowanceFxController implements Initializable {
             case AUTO -> "تلقائي";
             case MANUAL -> "يدوي";
             case EXCLUDED -> "مستثنى";
+            case OUT_OF_PERIOD -> "خارج الفترة";
         };
     }
 
@@ -1395,6 +1418,7 @@ public class AllowanceFxController implements Initializable {
             case AUTO -> "-fx-background-color:#607d8b;";
             case MANUAL -> "-fx-background-color:#1976d2;";
             case EXCLUDED -> "-fx-background-color:#e65100;";
+            case OUT_OF_PERIOD -> "-fx-background-color:#8d6e63;";
         };
     }
 

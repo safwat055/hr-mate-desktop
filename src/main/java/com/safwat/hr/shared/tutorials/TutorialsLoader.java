@@ -30,8 +30,8 @@ public final class TutorialsLoader {
     public static final String FILE_NAME = "tutorials.json";
 
     /** رقم نسخة الشروحات المدمجة في الكود. زوّده مع كل تعديل على المحتوى */
-    private static final int DEFAULT_VERSION = 2;
-    private static final String DEFAULT_UPDATED_AT = "2026-11-21";
+    private static final int DEFAULT_VERSION = 3;
+    private static final String DEFAULT_UPDATED_AT = "2026-12-13";
 
     private static final Pattern VIDEO_ID_PATTERN = Pattern.compile(
             "(?:v=|youtu\\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})");
@@ -266,6 +266,16 @@ public final class TutorialsLoader {
                 "شرح واجهة أجر الاشتراك",
                 "شرح كامل لواجهة أجر الاشتراك وطريقة استخراج بطاقات أجر الاشتراك المحمّلة من المنظومة.",
                 "https://youtu.be/X5869MzeuAI"));
+sections.put(section("payroll-ScaleView-ui",
+                "شرح واجهة التدرج",
+                "شرح كامل لواجهة التدرج والمزاياالموجودة بها وطريقة استخراج تدرج للخاضعين و غير الخاضعين",
+                "https://youtu.be/GM2hCu2yFTc"));
+sections.put(section("payroll-Vocab-212-ui",
+                "شرح واجهة المفردات للمعلمين تربية وتعليم",
+                "شرح كامل لواجهة المفردات وطريقة استخراج مفردات العاملين بالتربية والتعليم وتخصيص واضافة البدلات المختلفة",
+                "https://youtu.be/NvF5LEWx7mk"));
+
+
 
         root.put("sections", sections);
         return root;

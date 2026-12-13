@@ -34,8 +34,21 @@ public record AllowanceResultDto(
             boolean subjectToInsurance,
             boolean subjectToTaxAndStamp,
             boolean inMinimumWageBase,
-            boolean displayOnly
+            boolean displayOnly,
+            LocalDate activeFrom,           // 🆕 بداية استحقاق البدل للموظف (null = مفتوح)
+            LocalDate activeTo              // 🆕 نهاية استحقاق البدل للموظف (null = مفتوح)
     ) {
+
+        public AllowanceLineDto(String code, String nameAr, BigDecimal value,
+                                LocalDate effectiveFrom, Source source,
+                                List<OverrideEntry> overrides,
+                                ElementType elementType, CalcType calcType,
+                                boolean subjectToInsurance, boolean subjectToTaxAndStamp,
+                                boolean inMinimumWageBase, boolean displayOnly) {
+            this(code, nameAr, value, effectiveFrom, source, overrides,
+                    elementType, calcType, subjectToInsurance, subjectToTaxAndStamp,
+                    inMinimumWageBase, displayOnly, null, null);
+        }
 
         public AllowanceLineDto(String code, String nameAr, BigDecimal value,
                                 LocalDate effectiveFrom, Source source,
@@ -44,14 +57,22 @@ public record AllowanceResultDto(
                     ElementType.ENTITLEMENT, null, false, false, false, false);
         }
 
-        public enum Source {AUTO, MANUAL, EXCLUDED}
+        public enum Source {AUTO, MANUAL, EXCLUDED, OUT_OF_PERIOD}
     }
 
     public record OverrideRequest(String allowanceCode, List<OverrideEntry> entries) {
     }
 
+    /**
+     * value == null → بدل تلقائي، و from/to (اختياريين) = فترة استحقاقه للموظف.
+     * value != null → فترة يدوية بالقيمة دي.
+     */
     public record AddAllowanceRequest(
             String allowanceCode, LocalDate from, LocalDate to, BigDecimal value) {
+    }
+
+    /** فترة استحقاق بدل لموظف — الاتنين null = إلغاء الفترة */
+    public record WindowRequest(LocalDate from, LocalDate to) {
     }
 
     public record AllowanceTimelineDto(

@@ -37,6 +37,18 @@ public class AllowanceOverrideDialogController implements Initializable {
     @FXML
     private Button btn_revert_auto;
 
+    // ── 🆕 فترة استحقاق البدل ───────────────────────────────────
+    @FXML
+    private VBox pane_window;
+    @FXML
+    private TextField txt_window_from;
+    @FXML
+    private TextField txt_window_to;
+    @FXML
+    private Button btn_save_window;
+    @FXML
+    private Label lbl_window_msg;
+
     // ── جدول الفترات ─────────────────────────────────────────────
     @FXML
     private TableView<OverrideEntry> table_entries;
@@ -97,6 +109,7 @@ public class AllowanceOverrideDialogController implements Initializable {
         btn_save_all.setOnAction(e -> handleSaveAll());
         btn_close.setOnAction(e -> closeDialog());
         btn_revert_auto.setOnAction(e -> handleRevertAuto());
+        btn_save_window.setOnAction(e -> handleSaveWindow());
     }
 
     /**
@@ -105,6 +118,8 @@ public class AllowanceOverrideDialogController implements Initializable {
     private void setupDateFields() {
         TextFieldSetupHelper.setupDateFields(txt_entry_from);
         TextFieldSetupHelper.setupDateFields(txt_entry_to);
+        TextFieldSetupHelper.setupDateFields(txt_window_from);
+        TextFieldSetupHelper.setupDateFields(txt_window_to);
     }
 
     public void init(AllowanceResultDto.AllowanceLineDto line, String nationalId, Runnable onSaved) {
@@ -120,10 +135,83 @@ public class AllowanceOverrideDialogController implements Initializable {
         btn_revert_auto.setVisible(
                 line.source() == AllowanceResultDto.AllowanceLineDto.Source.MANUAL);
 
+        // 🆕 فترة الاستحقاق — مخفية للبدلات اللي ليها منطق فترات خاص
+        boolean windowSupported = supportsWindow(line.calcType());
+        pane_window.setVisible(windowSupported);
+        pane_window.setManaged(windowSupported);
+        txt_window_from.setText(line.activeFrom() != null ? line.activeFrom().format(DATE_FMT) : "");
+        txt_window_to.setText(line.activeTo() != null ? line.activeTo().format(DATE_FMT) : "");
+
         if (line.overrides() != null) {
             entries.setAll(line.overrides());
         }
         table_entries.setItems(entries);
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  🆕 فترة استحقاق البدل (بداية / نهاية اختياريين)
+    // ════════════════════════════════════════════════════════════
+
+    private boolean supportsWindow(AllowanceDefinition.CalcType type) {
+        return type != AllowanceDefinition.CalcType.TICKET_CASH
+                && type != AllowanceDefinition.CalcType.COMPENSATORY_BONUS
+                && type != AllowanceDefinition.CalcType.SUPPLEMENTARY_BONUS;
+    }
+
+    private void handleSaveWindow() {
+        String fromText = txt_window_from.getText() == null ? "" : txt_window_from.getText().trim();
+        String toText = txt_window_to.getText() == null ? "" : txt_window_to.getText().trim();
+        LocalDate from = fromText.isEmpty() ? null : TextFieldSetupHelper.parseDateInput(fromText);
+        LocalDate to = toText.isEmpty() ? null : TextFieldSetupHelper.parseDateInput(toText);
+
+        if (!fromText.isEmpty() && from == null) {
+            showWindowMsg("صيغة تاريخ البداية غير صحيحة (yyyy-MM-dd)", true);
+            return;
+        }
+        if (!toText.isEmpty() && to == null) {
+            showWindowMsg("صيغة تاريخ النهاية غير صحيحة (yyyy-MM-dd)", true);
+            return;
+        }
+        if (from != null && to != null && to.isBefore(from)) {
+            showWindowMsg("تاريخ النهاية لازم يكون بعد البداية أو يساويها", true);
+            return;
+        }
+
+        String path = "/entitlements/allowances/employee/" + nationalId
+                + "/window/" + currentLine.code();
+
+        btn_save_window.setDisable(true);
+        if (from == null && to == null) {
+            FxApiSupport.delete(path,
+                    () -> windowSaved("تم إلغاء فترة الاستحقاق"),
+                    this::windowFailed);
+        } else {
+            FxApiSupport.put(path,
+                    new AllowanceResultDto.WindowRequest(from, to),
+                    Boolean.class,
+                    ok -> windowSaved("تم حفظ فترة الاستحقاق"),
+                    this::windowFailed);
+        }
+    }
+
+    private void windowSaved(String msg) {
+        btn_save_window.setDisable(false);
+        showWindowMsg(msg, false);
+        if (onSaved != null) onSaved.run();   // يحدّث جدول الشاشة الرئيسية، والدايلوج يفضل مفتوح
+    }
+
+    private void windowFailed(String err) {
+        btn_save_window.setDisable(false);
+        showWindowMsg("خطأ في الحفظ: " + err, true);
+    }
+
+    private void showWindowMsg(String msg, boolean error) {
+        lbl_window_msg.setText(msg);
+        lbl_window_msg.setStyle(error
+                ? "-fx-text-fill:#c62828; -fx-font-weight:bold;"
+                : "-fx-text-fill:#2e7d32; -fx-font-weight:bold;");
+        lbl_window_msg.setVisible(true);
+        lbl_window_msg.setManaged(true);
     }
 
     // ════════════════════════════════════════════════════════════
@@ -378,6 +466,7 @@ public class AllowanceOverrideDialogController implements Initializable {
             case AUTO -> "تلقائي";
             case MANUAL -> "يدوي";
             case EXCLUDED -> "مستثنى";
+            case OUT_OF_PERIOD -> "خارج الفترة";
         };
     }
 
@@ -386,6 +475,7 @@ public class AllowanceOverrideDialogController implements Initializable {
             case AUTO -> "-fx-text-fill:#607d8b; -fx-font-weight:bold;";
             case MANUAL -> "-fx-text-fill:#1976d2; -fx-font-weight:bold;";
             case EXCLUDED -> "-fx-text-fill:#e65100; -fx-font-weight:bold;";
+            case OUT_OF_PERIOD -> "-fx-text-fill:#8d6e63; -fx-font-weight:bold;";
         };
     }
 }
