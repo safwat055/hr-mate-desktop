@@ -1,4 +1,8 @@
 {
+  "license": {
+    "accepted": true,
+    "hash": "7ac2ecac64389653c2b7337892554ab8cc8fc3d707a87dbdaa5b38bda4fa3e59"
+  },
   "ui": {"theme": "theme-light.css"},
   "meta": {"registeredViews": [
     "/com/safwat/hr/controller/report/PayrollReport.fxml",

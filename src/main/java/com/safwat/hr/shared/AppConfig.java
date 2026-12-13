@@ -38,6 +38,7 @@ public class AppConfig {
     private static File configFile;
 
     static {
+
         initializeConfig();
     }
 
@@ -111,6 +112,12 @@ public class AppConfig {
         JSONObject notifications = new JSONObject();
         notifications.put("reportsEnabled", true);
         root.put("notifications", notifications);
+
+        // ── اتفاقية الترخيص ──
+        JSONObject license = new JSONObject();
+        license.put("accepted", false);
+        license.put("hash", "");   // بصمة SHA-256 للنص الذي وافق عليه المستخدم
+        root.put("license", license);
 
         return root;
     }
@@ -278,5 +285,30 @@ public class AppConfig {
 
     public static File getConfigFile() {
         return configFile;
+    }
+
+    // ══════════════════════════ License ══════════════════════════
+
+    /**
+     * هل وافق المستخدم على النسخة الحالية من الاتفاقية؟
+     *
+     * @param currentHash بصمة SHA-256 للنص الحالي للاتفاقية
+     */
+    public static boolean isLicenseAccepted(String currentHash) {
+        return getBoolean("license", "accepted", false)
+                && currentHash != null
+                && currentHash.equals(getString("license", "hash", ""));
+    }
+
+    /**
+     * تسجيل موافقة المستخدم على نسخة محددة من الاتفاقية.
+     *
+     * @param currentHash بصمة SHA-256 للنص الذي وافق عليه المستخدم
+     */
+    public static void acceptLicense(String currentHash) {
+        java.util.Map<String, Object> values = new java.util.HashMap<>();
+        values.put("license.accepted", true);
+        values.put("license.hash", currentHash);
+        setValues(values);
     }
 }

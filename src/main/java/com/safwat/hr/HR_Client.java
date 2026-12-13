@@ -3,9 +3,11 @@ package com.safwat.hr;
 import com.safwat.hr.controller._public.appearance.ColorSettingsManager;
 import com.safwat.hr.notification.service.NotificationService;
 import com.safwat.hr.shared.AppConfig;
+import com.safwat.hr.ui.license.LicenseDialog;
 import com.safwat.hr.ui.theme.ThemeEventBus;
-import com.safwat.hr.ui.util.FontLoader;   // ← إضافة
+import com.safwat.hr.ui.util.FontLoader;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
@@ -31,7 +33,6 @@ public class HR_Client extends Application {
         // ── تحميل الخطوط قبل أي شيء ──────────────────────────────
         // لازم يكون هنا في init() عشان يكون جاهز قبل start()
         FontLoader.load();
-
     }
 
     @Override
@@ -42,6 +43,22 @@ public class HR_Client extends Application {
         stage.getIcons().add(
                 new Image(Objects.requireNonNull(getClass().getResourceAsStream("/com/safwat/hr/icons/logo.png")))
         );
+
+        // ══════════════════════════════════════════════════════════════
+        //  فحص اتفاقية الترخيص — يعتمد على بصمة النص نفسها
+        //  أي تغيير في license.txt يغيّر البصمة ويطلب الموافقة من جديد
+        // ══════════════════════════════════════════════════════════════
+        String currentHash = LicenseDialog.sha256(LicenseDialog.rawText());
+        if (!AppConfig.isLicenseAccepted(currentHash)) {
+            LicenseDialog.Result res = LicenseDialog.showAndWait();
+            if (!res.accepted()) {
+                Platform.exit();
+                return;
+            }
+            // نحفظ بصمة النص اللي المستخدم وافق عليه فعلاً
+            AppConfig.acceptLicense(res.hash());
+        }
+
         FXMLLoader fxmlLoader = new FXMLLoader(
                 HR_Client.class.getResource("/com/safwat/hr/controller/_public/login/Login.fxml"));
 
@@ -52,6 +69,5 @@ public class HR_Client extends Application {
         stage.setTitle("HR_MATE");
         stage.setScene(scene);
         stage.show();
-
     }
 }

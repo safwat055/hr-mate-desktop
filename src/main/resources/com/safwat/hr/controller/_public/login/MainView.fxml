@@ -229,6 +229,9 @@
                                 <bottom>
                                     <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" minWidth="-Infinity" prefHeight="40.0" prefWidth="1000.0" text="Ahmed.safwat444@gmail.com +201021816864" BorderPane.alignment="CENTER" />
                                 </bottom>
+                        <top>
+                           <Label alignment="CENTER" contentDisplay="CENTER" prefHeight="33.0" prefWidth="541.0" text="التطبيق مجانى ولا يجوز المتاجرة به او اعادة استعماله في تحقيق ارباح او اي مبالغ" BorderPane.alignment="CENTER" />
+                        </top>
                             </BorderPane>
                         </content>
                     </Tab>
