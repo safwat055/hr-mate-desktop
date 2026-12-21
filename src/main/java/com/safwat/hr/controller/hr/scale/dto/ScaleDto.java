@@ -27,7 +27,8 @@ public class ScaleDto {
     private String empName;
     private String codeId;
     private Integer law;
-    private String lawCode;
+    private Integer code;
+
     private String qualitativeGroup;
     private Integer startDegree;
     private LocalDate startDate;

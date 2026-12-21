@@ -840,7 +840,8 @@ private void setupManagementSearch() {
         setText(txt_Management, dto.getManagement());   // ← جديد
         setText(txt_group, dto.getQualitativeGroup());
         setText(txt_law, dto.getLaw());
-        setText(txt_code, dto.getLawCode());
+
+        setText(txt_code, dto.getCode());
         setText(txt_startDegree, dto.getStartDegree());
         setText(txt_startDate, fmt(dto.getStartDate()));
         setText(txt_backStart, fmt(dto.getRestartDate()));
@@ -959,7 +960,7 @@ private void setupManagementSearch() {
             dto.setQualitativeGroup(txt_group.getText().trim());
             dto.setLaw(parseInt(txt_law.getText()));
 
-            dto.setLawCode(txt_code.getText());
+            dto.setCode(parseInt(txt_code.getText()));
             dto.setStartDegree(parseInt(txt_startDegree.getText()));
             dto.setStartDate(parseDate(txt_startDate.getText()));
             dto.setRestartDate(parseDate(txt_backStart.getText()));

@@ -103,6 +103,7 @@ public class ReportRegistryFactory {
         registry.register(new ExtraIncentiveDetailedStrategy());
         registry.register(new DegreeAndJobAtDateStrategy());
         registry.register(new RestAllowanceStrategy());
+        registry.register(new EmployeesGradesReport());
 
         // ══════════════════════════════════════════
         //  Direct — lazy
