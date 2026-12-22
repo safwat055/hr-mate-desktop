@@ -73,6 +73,7 @@ public class LoginController implements Initializable {
 
     // ── ثوابت وضع Standalone ──
     private static final int HEALTH_POLL_INTERVAL_MS = 1000;
+
     private static final int HEALTH_TIMEOUT_ATTEMPTS = 30;
 
     // ── كلاسات الحالة لـ lbl_info ──
