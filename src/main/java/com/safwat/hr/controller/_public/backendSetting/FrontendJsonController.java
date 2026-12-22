@@ -14,6 +14,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
 import java.net.URL;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
  * يعتمد على {@link AppConfig#getConfigFile()} كمصدر للمسار.
  * الأقسام المستثناة (مثل paths) لا تظهر — راجع {@link FrontendJsonLabels}.
  */
+@Slf4j
 public class FrontendJsonController implements Initializable {
 
     @FXML
@@ -265,6 +267,7 @@ public class FrontendJsonController implements Initializable {
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
+                    log.error(e.getMessage());
                     showProgress(false);
                     btnSaveAll.setDisable(false);
                     setStatus("❌ فشل الحفظ: " + e.getMessage(), "stg-status-msg-error");

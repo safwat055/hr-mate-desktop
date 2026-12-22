@@ -16,6 +16,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.net.URL;
 import java.util.*;
@@ -34,6 +35,7 @@ import java.util.stream.Collectors;
  * تاب الـ JSON بيفصل مفاتيح التعليقات (_comment_*) عن البيانات الحقيقية،
  * والتعليقات بتتعرض كنص توضيحي فوق المفتاح أو جنب اسم القسم.
  */
+@Slf4j
 public class SettingsController implements Initializable {
 
     private static final String COMMENT_PREFIX = "_comment_";
@@ -649,6 +651,7 @@ public class SettingsController implements Initializable {
                         setStatus("✓ تم حفظ كل التغييرات", "stg-status-msg-ok");
                     } else {
                         btnSaveAll.setDisable(false);
+                        log.error(r.getMessage());
                         setStatus("❌ فشل الحفظ: " + r.getMessage(), "stg-status-msg-error");
                     }
                 }));

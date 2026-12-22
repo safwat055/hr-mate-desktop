@@ -14,6 +14,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.net.URL;
 import java.util.*;
@@ -25,6 +26,7 @@ import java.util.stream.Collectors;
  * التعليقات (_comment_*) مابتظهرش كمفاتيح، وبتتعرض كنص توضيحي:
  * تعليق القسم جنب اسمه، وتعليق المفتاح تحت مساره.
  */
+@Slf4j
 public class BackendJsonController implements Initializable {
 
     // ══════════════════ FXML ══════════════════
@@ -301,6 +303,7 @@ public class BackendJsonController implements Initializable {
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
+                    log.error(e.getMessage());
                     showProgress(false);
                     btnSaveAll.setDisable(false);
                     setStatus("❌ فشل الحفظ: " + e.getMessage(), "stg-status-msg-error");

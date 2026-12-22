@@ -15,6 +15,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.net.URL;
 import java.util.*;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
  * يُحمّل الملف من المسار المكتشف تلقائياً، يعرض كل مفتاح في كارت
  * مع تسمية عربية مقابلة، ويحفظ في الملف مباشرة.
  */
+@Slf4j
 public class BackendPropertiesController implements Initializable {
 
     // ══════════════════ FXML ══════════════════
@@ -229,6 +231,7 @@ public class BackendPropertiesController implements Initializable {
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
+                    log.error(e.getMessage());
                     showProgress(false);
                     btnSaveAll.setDisable(false);
                     setStatus("❌ فشل الحفظ: " + e.getMessage(), "stg-status-msg-error");

@@ -109,12 +109,9 @@ public final class SettingsApiClient {
             throws IOException, InterruptedException {
         return ApiClient.put(BASE + "/" + key, new UpdateRequest(newValue), PropertyEntry.class);
     }
-
-    public static ApiResponse<List<PropertyEntry>> batchUpdate(Map<String, String> updates)
+    public static ApiResponse<Void> batchUpdate(Map<String, String> updates)
             throws IOException, InterruptedException {
-        return ApiClient.post(BASE + "/batch", new BatchUpdateRequest(updates),
-                new TypeReference<List<PropertyEntry>>() {
-                });
+        return ApiClient.put(BASE + "/batch", new BatchUpdateRequest(updates), Void.class);
     }
 
     public static ApiResponse<PropertyEntry> add(String key, String value,
@@ -168,7 +165,7 @@ public final class SettingsApiClient {
         return async(() -> update(key, value));
     }
 
-    public static CompletableFuture<ApiResponse<List<PropertyEntry>>> batchUpdateAsync(
+    public static CompletableFuture<ApiResponse<Void>> batchUpdateAsync(
             Map<String, String> updates) {
         return async(() -> batchUpdate(updates));
     }
