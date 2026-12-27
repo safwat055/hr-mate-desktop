@@ -9,324 +9,350 @@
     ④ التبويبات: سجل الإجازات / أذونات التأخير / تفاصيل الرصيد
 -->
 
-<?import javafx.geometry.*?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
-<BorderPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.safwat.hr.controller.hr.leave.LeaveManagementController"
-            styleClass="app-bg">
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
 
-    <!-- ══════════ TOP ══════════ -->
-    <top>
-        <VBox spacing="10">
-            <padding>
-                <Insets top="14" right="18" bottom="10" left="18"/>
-            </padding>
 
-            <!-- شريط البحث والأدوات -->
-            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
-                <padding>
-                    <Insets top="10" right="14" bottom="10" left="14"/>
-                </padding>
-
-                <Label styleClass="bold" text="بحث الموظف:"/>
-                <TextField fx:id="employeeSearchField" prefWidth="340"
-                           promptText="اسم / رقم قومي / رقم وظيفي — Enter"/>
-
-                <Region HBox.hgrow="ALWAYS"/>
-
-                <Label styleClass="bold" text="سنة الرصيد:"/>
-                <ComboBox fx:id="yearComboBox" prefWidth="130"/>
-                <Button fx:id="resetBalanceButton" text="♻️ إعادة بناء الرصيد" styleClass="btn-secondary"/>
-                <Button fx:id="refreshButton" text="🔄 تحديث" styleClass="btn-secondary"/>
-            </HBox>
-
-            <!-- شريط بيانات الموظف (يظهر بعد البحث) -->
-            <HBox fx:id="employeeInfoBar" spacing="14" alignment="CENTER_LEFT"
-                  visible="false" managed="false" styleClass="soft-box">
-                <padding>
-                    <Insets top="8" right="12" bottom="8" left="12"/>
-                </padding>
-                <Label fx:id="employeeNameLabel" styleClass="bold fs-14"/>
-                <Separator orientation="VERTICAL"/>
-                <Label fx:id="employeeNationalIdLabel" styleClass="text-muted fs-12"/>
-                <Separator orientation="VERTICAL"/>
-                <Label fx:id="employeeNumberLabel" styleClass="text-muted fs-12"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="employeeGenderBadge" styleClass="bold text-navy fs-13"/>
-            </HBox>
-        </VBox>
-    </top>
-
-    <!-- ══════════ CENTER ══════════ -->
-    <center>
-        <VBox spacing="12">
-            <padding>
-                <Insets top="6" right="18" bottom="14" left="18"/>
-            </padding>
-
-            <!-- ── بطاقات الرصيد ── -->
-            <HBox spacing="12">
-
-                <!-- اعتيادي -->
-                <VBox fx:id="annualCard" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="card">
-                    <Label text="اعتيادي" styleClass="panel-header compact" maxWidth="Infinity"/>
-                    <VBox spacing="6">
-                        <padding>
-                            <Insets top="8" right="12" bottom="10" left="12"/>
-                        </padding>
-                        <Label fx:id="annualAvailableLabel" text="—" styleClass="fs-18 bold"/>
-                        <Label text="الإجمالي المتاح" styleClass="text-muted fs-12"/>
-                        <Separator/>
-                        <GridPane hgap="10" vgap="4">
-                            <Label text="مستحق السنة:" styleClass="text-muted fs-12" GridPane.columnIndex="0"
-                                   GridPane.rowIndex="0"/>
-                            <Label fx:id="annualEntitledLabel" text="—" styleClass="fs-13" GridPane.columnIndex="1"
-                                   GridPane.rowIndex="0"/>
-
-                            <Label text="مستخدم:" styleClass="text-muted fs-12" GridPane.columnIndex="0"
-                                   GridPane.rowIndex="1"/>
-                            <Label fx:id="annualUsedLabel" text="—" styleClass="fs-13" GridPane.columnIndex="1"
-                                   GridPane.rowIndex="1"/>
-
-                            <Label text="تأخير:" styleClass="text-muted fs-12" GridPane.columnIndex="0"
-                                   GridPane.rowIndex="2"/>
-                            <Label fx:id="annualLateLabel" text="—" styleClass="fs-13" GridPane.columnIndex="1"
-                                   GridPane.rowIndex="2"/>
-
-                            <Label text="باقي:" styleClass="text-muted fs-12" GridPane.columnIndex="0"
-                                   GridPane.rowIndex="3"/>
-                            <Label fx:id="annualRemainingLabel" text="—" styleClass="fs-13 bold"
-                                   GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-                        </GridPane>
-                    </VBox>
-                </VBox>
-
-                <!-- عارضة -->
-                <VBox fx:id="casualCard" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="card">
-                    <Label text="عارضة" styleClass="panel-header compact success" maxWidth="Infinity"/>
-                    <VBox spacing="6">
-                        <padding>
-                            <Insets top="8" right="12" bottom="10" left="12"/>
-                        </padding>
-                        <Label fx:id="casualValueLabel" text="— / —" styleClass="fs-18 bold"/>
-                        <Label text="مستخدم / الحد السنوي" styleClass="text-muted fs-12"/>
-                        <ProgressBar fx:id="casualProgress" progress="0" maxWidth="Infinity"/>
-                    </VBox>
-                </VBox>
-
-                <!-- وضع -->
-                <VBox fx:id="maternityCard" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="card">
-                    <Label text="وضع" styleClass="panel-header compact danger" maxWidth="Infinity"/>
-                    <VBox spacing="6">
-                        <padding>
-                            <Insets top="8" right="12" bottom="10" left="12"/>
-                        </padding>
-                        <Label fx:id="maternityValueLabel" text="— / —" styleClass="fs-18 bold"/>
-                        <Label text="مرات مستخدمة" styleClass="text-muted fs-12"/>
-                    </VBox>
-                </VBox>
-
-                <!-- رعاية طفل -->
-                <VBox fx:id="childCareCard" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="card">
-                    <Label text="رعاية طفل" styleClass="panel-header compact purple" maxWidth="Infinity"/>
-                    <VBox spacing="6">
-                        <padding>
-                            <Insets top="8" right="12" bottom="10" left="12"/>
-                        </padding>
-                        <Label fx:id="childCareValueLabel" text="—" styleClass="fs-18 bold"/>
-                        <Label fx:id="childCareMaxLabel" text="من 6 سنوات" styleClass="text-muted fs-12"/>
-                    </VBox>
-                </VBox>
-
-                <!-- إجازات مفتوحة -->
-                <VBox fx:id="openEndedCard" HBox.hgrow="ALWAYS" maxWidth="Infinity" styleClass="card">
-                    <Label text="إجازات مفتوحة" styleClass="panel-header compact alt" maxWidth="Infinity"/>
-                    <VBox spacing="6">
-                        <padding>
-                            <Insets top="8" right="12" bottom="10" left="12"/>
-                        </padding>
-                        <Label fx:id="openEndedCountLabel" text="0" styleClass="fs-18 bold"/>
-                        <Label text="تجنيد / استدعاء / عجز" styleClass="text-muted fs-12"/>
-                        <Button fx:id="showOpenEndedButton" text="عرض" styleClass="btn-outline primary"/>
-                    </VBox>
-                </VBox>
-            </HBox>
-
-            <!-- ── التبويبات ── -->
-            <TabPane fx:id="mainTabPane" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-
-                <!-- ═══ تبويب سجل الإجازات ═══ -->
-                <Tab fx:id="recordsTab" text="سجل الإجازات">
-                    <VBox spacing="10">
-                        <padding>
-                            <Insets top="12" right="12" bottom="12" left="12"/>
-                        </padding>
-
-                        <!-- فلاتر + أزرار -->
-                        <HBox spacing="10" alignment="CENTER_LEFT" styleClass="soft-box">
-                            <padding>
-                                <Insets top="8" right="12" bottom="8" left="12"/>
-                            </padding>
-
-                            <Label styleClass="bold" text="النوع:"/>
-                            <ComboBox fx:id="recordsTypeFilter" prefWidth="150"/>
-                            <Label styleClass="bold" text="السنة:"/>
-                            <ComboBox fx:id="recordsYearFilter" prefWidth="130"/>
-
-                            <Separator orientation="VERTICAL"/>
-
-                            <Label styleClass="bold" text="الحالة:"/>
-                            <HBox spacing="8" alignment="CENTER_LEFT">
-                                <fx:define>
-                                    <ToggleGroup fx:id="statusToggle"/>
-                                </fx:define>
-                                <RadioButton fx:id="statusAllRadio" text="الكل" selected="true"
-                                             toggleGroup="$statusToggle"/>
-                                <RadioButton fx:id="statusActiveRadio" text="النشطة" toggleGroup="$statusToggle"/>
-                                <RadioButton fx:id="statusCancelledRadio" text="الملغاة" toggleGroup="$statusToggle"/>
-                            </HBox>
-
-                            <Region HBox.hgrow="ALWAYS"/>
-
-                            <Button fx:id="addRecordButton" text="➕ إضافة" styleClass="btn-primary"/>
-                            <Button fx:id="editRecordButton" text="✏️ تعديل" styleClass="btn-secondary" disable="true"/>
-                            <Button fx:id="closeRecordButton" text="🔒 إغلاق" styleClass="btn-secondary" disable="true"/>
-                            <Button fx:id="deleteRecordButton" text="🗑️ حذف" styleClass="btn-danger" disable="true"/>
-                        </HBox>
-
-                        <!-- شريط التصدير -->
-                        <HBox spacing="10" alignment="CENTER_LEFT" styleClass="soft-box">
-                            <padding>
-                                <Insets top="8" right="12" bottom="8" left="12"/>
-                            </padding>
-
-                            <Label styleClass="bold" text="تصدير الإجازات"/>
-                            <Label text="من:" styleClass="text-muted fs-12"/>
-                            <TextField fx:id="exportFromField" prefWidth="130" promptText="yyyy-MM-dd"/>
-                            <Label text="إلى:" styleClass="text-muted fs-12"/>
-                            <TextField fx:id="exportToField" prefWidth="130" promptText="yyyy-MM-dd"/>
-
-                            <Region HBox.hgrow="ALWAYS"/>
-
-                            <Button fx:id="exportRecordsButton" text="📤 تصدير" styleClass="btn-purple"/>
-                        </HBox>
-
-                        <TableView fx:id="recordsTable" VBox.vgrow="ALWAYS">
-                            <columns>
-                                <TableColumn fx:id="colType" text="النوع" prefWidth="160"/>
-                                <TableColumn fx:id="colFrom" text="من" prefWidth="110"/>
-                                <TableColumn fx:id="colTo" text="إلى" prefWidth="110"/>
-                                <TableColumn fx:id="colDays" text="الأيام" prefWidth="80"/>
-                                <TableColumn fx:id="colYear" text="سنة الرصيد" prefWidth="110"/>
-                                <TableColumn fx:id="colStatus" text="الحالة" prefWidth="100"/>
-                                <TableColumn fx:id="colNotes" text="ملاحظات" prefWidth="260"/>
-                            </columns>
-                            <placeholder>
-                                <Label text="لا توجد سجلات" styleClass="text-muted"/>
-                            </placeholder>
-                        </TableView>
-
-                        <!-- ترقيم الصفحات -->
-                        <HBox spacing="10" alignment="CENTER_RIGHT">
-                            <Label fx:id="recordsPageLabel" text="—" styleClass="text-muted fs-12"/>
-                            <Button fx:id="recordsPrevButton" text="◀ السابق" styleClass="btn-secondary"/>
-                            <Button fx:id="recordsNextButton" text="التالي ▶" styleClass="btn-secondary"/>
-                        </HBox>
-                    </VBox>
-                </Tab>
-
-                <!-- ═══ تبويب أذونات التأخير ═══ -->
-                <Tab fx:id="lateTab" text="أذونات التأخير">
-                    <VBox spacing="10">
-                        <padding>
-                            <Insets top="12" right="12" bottom="12" left="12"/>
-                        </padding>
-
-                        <HBox spacing="10" alignment="CENTER_LEFT" styleClass="soft-box">
-                            <padding>
-                                <Insets top="8" right="12" bottom="8" left="12"/>
-                            </padding>
-                            <Label styleClass="bold" text="إدارة أذونات التأخير"/>
-                            <Region HBox.hgrow="ALWAYS"/>
-                            <Button fx:id="addLateButton" text="➕ إضافة" styleClass="btn-primary"/>
-                            <Button fx:id="editLateButton" text="✏️ تعديل" styleClass="btn-secondary" disable="true"/>
-                            <Button fx:id="deleteLateButton" text="🗑️ حذف" styleClass="btn-danger" disable="true"/>
-                        </HBox>
-
-                        <SplitPane orientation="VERTICAL" dividerPositions="0.55" VBox.vgrow="ALWAYS">
-                            <VBox spacing="4">
-                                <Label text="تفاصيل الأذونات" styleClass="panel-header compact" maxWidth="Infinity"/>
-                                <TableView fx:id="lateTable" VBox.vgrow="ALWAYS">
-                                    <columns>
-                                        <TableColumn fx:id="colLateDate" text="التاريخ" prefWidth="140"/>
-                                        <TableColumn fx:id="colLateHours" text="الساعات" prefWidth="100"/>
-                                        <TableColumn fx:id="colLateNotes" text="ملاحظات" prefWidth="400"/>
-                                    </columns>
-                                </TableView>
-                            </VBox>
-
-                            <VBox spacing="4">
-                                <Label text="الملخص الشهري — كل 6 ساعات تأخير = يوم خصم"
-                                       styleClass="panel-header compact" maxWidth="Infinity"/>
-                                <TableView fx:id="lateMonthTable" VBox.vgrow="ALWAYS">
-                                    <columns>
-                                        <TableColumn fx:id="colMonth" text="الشهر" prefWidth="120"/>
-                                        <TableColumn fx:id="colMonthHours" text="مجموع الساعات" prefWidth="140"/>
-                                        <TableColumn fx:id="colMonthDeducted" text="أيام مخصومة" prefWidth="120"/>
-                                        <TableColumn fx:id="colMonthLeftover" text="ساعات متبقية (لا تُرحَّل)"
-                                                     prefWidth="220"/>
-                                    </columns>
-                                </TableView>
-                                <Label fx:id="lateTotalLabel" text="إجمالي الأيام المخصومة: —" styleClass="bold fs-12"/>
-                            </VBox>
-                        </SplitPane>
-                    </VBox>
-                </Tab>
-
-                <!-- ═══ تبويب تفاصيل الرصيد ═══ -->
-                <Tab fx:id="balanceTab" text="تفاصيل الرصيد">
-                    <VBox spacing="10">
-                        <padding>
-                            <Insets top="12" right="12" bottom="12" left="12"/>
-                        </padding>
-
-                        <Label text="تفصيل كل السنوات من تاريخ التعيين" styleClass="panel-header compact"
-                               maxWidth="Infinity"/>
-
-                        <TableView fx:id="balanceTable" VBox.vgrow="ALWAYS">
-                            <columns>
-                                <TableColumn fx:id="colBalanceYear" text="السنة" prefWidth="130"/>
-                                <TableColumn fx:id="colBalanceEntitled" text="المستحق" prefWidth="110"/>
-                                <TableColumn fx:id="colBalanceUsed" text="المستخدم" prefWidth="110"/>
-                                <TableColumn fx:id="colBalanceRemaining" text="المتبقي" prefWidth="110"/>
-                                <TableColumn fx:id="colBalanceExpired" text="منتهي؟" prefWidth="100"/>
-                            </columns>
-                            <placeholder>
-                                <Label text="لا توجد بيانات" styleClass="text-muted"/>
-                            </placeholder>
-                        </TableView>
-
-                        <!-- ملخص السنة الحالية -->
-                        <HBox spacing="12" alignment="CENTER_LEFT" styleClass="soft-box">
-                            <padding>
-                                <Insets top="8" right="12" bottom="8" left="12"/>
-                            </padding>
-                            <Label text="السنة الحالية:" styleClass="text-muted fs-12"/>
-                            <Label fx:id="balanceCurrentYearLabel" text="—" styleClass="bold fs-14"/>
-                            <Separator orientation="VERTICAL"/>
-                            <Label text="الشريحة:" styleClass="text-muted fs-12"/>
-                            <Label fx:id="balanceTierLabel" text="—" styleClass="bold text-navy fs-14"/>
-                            <Region HBox.hgrow="ALWAYS"/>
-                            <Label text="الرصيد المتاح (الحالي + آخر سنتين بحد أقصى 60):"
-                                   styleClass="text-muted fs-12"/>
-                            <Label fx:id="balanceTotalAvailableLabel" text="—" styleClass="bold fs-16 text-navy"/>
-                        </HBox>
-                    </VBox>
-                </Tab>
-
-            </TabPane>
-        </VBox>
-    </center>
-</BorderPane>
+<ScrollPane fitToHeight="true" fitToWidth="true" nodeOrientation="RIGHT_TO_LEFT" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.safwat.hr.controller.hr.leave.LeaveManagementController">
+   <content>
+      <BorderPane styleClass="app-bg">
+      
+          <!-- ══════════ TOP ══════════ -->
+          <top>
+              <VBox spacing="10">
+                  <padding>
+                      <Insets bottom="10" left="18" right="18" top="14" />
+                  </padding>
+      
+                  <!-- شريط البحث والأدوات -->
+                  <HBox alignment="CENTER_LEFT" spacing="10" styleClass="card">
+                      <padding>
+                          <Insets bottom="10" left="14" right="14" top="10" />
+                      </padding>
+      
+                      <Label styleClass="bold" text="بحث الموظف:" />
+                      <TextField fx:id="employeeSearchField" prefWidth="340" promptText="اسم / رقم قومي / رقم وظيفي — Enter" />
+      
+                      <Region HBox.hgrow="ALWAYS" />
+      
+                      <Label styleClass="bold" text="سنة الرصيد:" />
+                      <ComboBox fx:id="yearComboBox" prefWidth="130" />
+                      <Button fx:id="resetBalanceButton" styleClass="btn-secondary" text="♻️ إعادة بناء الرصيد" />
+                      <Button fx:id="refreshButton" styleClass="btn-secondary" text="🔄 تحديث" />
+                  </HBox>
+      
+                  <!-- شريط بيانات الموظف (يظهر بعد البحث) -->
+                  <HBox fx:id="employeeInfoBar" alignment="CENTER_LEFT" managed="false" spacing="14" styleClass="soft-box" visible="false">
+                      <padding>
+                          <Insets bottom="8" left="12" right="12" top="8" />
+                      </padding>
+                      <Label fx:id="employeeNameLabel" styleClass="bold fs-14" />
+                      <Separator orientation="VERTICAL" />
+                      <Label fx:id="employeeNationalIdLabel" styleClass="text-muted fs-12" />
+                      <Separator orientation="VERTICAL" />
+                      <Label fx:id="employeeNumberLabel" styleClass="text-muted fs-12" />
+                      <Region HBox.hgrow="ALWAYS" />
+                      <Label fx:id="employeeGenderBadge" styleClass="bold text-navy fs-13" />
+                  </HBox>
+              </VBox>
+          </top>
+      
+          <!-- ══════════ CENTER ══════════ -->
+          <center>
+              <VBox spacing="12">
+                  <padding>
+                      <Insets bottom="14" left="18" right="18" top="6" />
+                  </padding>
+      
+                  <!-- ── بطاقات الرصيد ── -->
+                  <HBox spacing="12">
+      
+                      <!-- اعتيادي -->
+                      <VBox fx:id="annualCard" maxWidth="Infinity" styleClass="card" HBox.hgrow="ALWAYS">
+                          <Label maxWidth="Infinity" styleClass="panel-header compact" text="اعتيادي" />
+                          <VBox spacing="6">
+                              <padding>
+                                  <Insets bottom="10" left="12" right="12" top="8" />
+                              </padding>
+                              <Label fx:id="annualAvailableLabel" styleClass="fs-18 bold" text="—" />
+                              <Label styleClass="text-muted fs-12" text="الإجمالي المتاح" />
+                              <Separator />
+                              <GridPane hgap="10" vgap="4">
+                                  <Label styleClass="text-muted fs-12" text="مستحق السنة:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                  <Label fx:id="annualEntitledLabel" styleClass="fs-13" text="—" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+      
+                                  <Label styleClass="text-muted fs-12" text="مستخدم:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                  <Label fx:id="annualUsedLabel" styleClass="fs-13" text="—" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+      
+                                  <Label styleClass="text-muted fs-12" text="تأخير:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                                  <Label fx:id="annualLateLabel" styleClass="fs-13" text="—" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+      
+                                  <Label styleClass="text-muted fs-12" text="باقي:" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                                  <Label fx:id="annualRemainingLabel" styleClass="fs-13 bold" text="—" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                           <columnConstraints>
+                              <ColumnConstraints />
+                              <ColumnConstraints />
+                           </columnConstraints>
+                           <rowConstraints>
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                           </rowConstraints>
+                              </GridPane>
+                          </VBox>
+                      </VBox>
+      
+                      <!-- عارضة -->
+                      <VBox fx:id="casualCard" maxWidth="Infinity" styleClass="card" HBox.hgrow="ALWAYS">
+                          <Label maxWidth="Infinity" styleClass="panel-header compact success" text="عارضة" />
+                          <VBox spacing="6">
+                              <padding>
+                                  <Insets bottom="10" left="12" right="12" top="8" />
+                              </padding>
+                              <Label fx:id="casualValueLabel" styleClass="fs-18 bold" text="— / —" />
+                              <Label styleClass="text-muted fs-12" text="مستخدم / الحد السنوي" />
+                              <ProgressBar fx:id="casualProgress" maxWidth="Infinity" progress="0" />
+                          </VBox>
+                      </VBox>
+      
+                      <!-- وضع -->
+                      <VBox fx:id="maternityCard" maxWidth="Infinity" styleClass="card" HBox.hgrow="ALWAYS">
+                          <Label maxWidth="Infinity" styleClass="panel-header compact danger" text="وضع" />
+                          <VBox spacing="6">
+                              <padding>
+                                  <Insets bottom="10" left="12" right="12" top="8" />
+                              </padding>
+                              <Label fx:id="maternityValueLabel" styleClass="fs-18 bold" text="— / —" />
+                              <Label styleClass="text-muted fs-12" text="مرات مستخدمة" />
+                          </VBox>
+                      </VBox>
+      
+                      <!-- رعاية طفل -->
+                      <VBox fx:id="childCareCard" maxWidth="Infinity" styleClass="card" HBox.hgrow="ALWAYS">
+                          <Label maxWidth="Infinity" styleClass="panel-header compact purple" text="رعاية طفل" />
+                          <VBox spacing="6">
+                              <padding>
+                                  <Insets bottom="10" left="12" right="12" top="8" />
+                              </padding>
+                              <Label fx:id="childCareValueLabel" styleClass="fs-18 bold" text="—" />
+                              <Label fx:id="childCareMaxLabel" styleClass="text-muted fs-12" text="من 6 سنوات" />
+                          </VBox>
+                      </VBox>
+      
+                      <!-- إجازات مفتوحة -->
+                      <VBox fx:id="openEndedCard" maxWidth="Infinity" styleClass="card" HBox.hgrow="ALWAYS">
+                          <Label maxWidth="Infinity" styleClass="panel-header compact alt" text="إجازات مفتوحة" />
+                          <VBox spacing="6">
+                              <padding>
+                                  <Insets bottom="10" left="12" right="12" top="8" />
+                              </padding>
+                              <Label fx:id="openEndedCountLabel" styleClass="fs-18 bold" text="0" />
+                              <Label styleClass="text-muted fs-12" text="تجنيد / استدعاء / عجز" />
+                              <Button fx:id="showOpenEndedButton" styleClass="btn-outline primary" text="عرض" />
+                          </VBox>
+                      </VBox>
+                  </HBox>
+      
+                  <!-- ── التبويبات ── -->
+                  <TabPane fx:id="mainTabPane" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+      
+                      <!-- ═══ تبويب سجل الإجازات ═══ -->
+                      <Tab fx:id="recordsTab" text="سجل الإجازات">
+                          <VBox spacing="10">
+                              <padding>
+                                  <Insets bottom="12" left="12" right="12" top="12" />
+                              </padding>
+      
+                              <!-- فلاتر + أزرار -->
+                              <HBox alignment="CENTER_LEFT" spacing="10" styleClass="soft-box">
+                                  <padding>
+                                      <Insets bottom="8" left="12" right="12" top="8" />
+                                  </padding>
+      
+                                  <Label styleClass="bold" text="النوع:" />
+                                  <ComboBox fx:id="recordsTypeFilter" prefWidth="150" />
+                                  <Label styleClass="bold" text="السنة:" />
+                                  <ComboBox fx:id="recordsYearFilter" prefWidth="130" />
+      
+                                  <Separator orientation="VERTICAL" />
+      
+                                  <Label styleClass="bold" text="الحالة:" />
+                                  <HBox alignment="CENTER_LEFT" spacing="8">
+                                      <RadioButton fx:id="statusAllRadio" selected="true" text="الكل">
+                                          <toggleGroup>
+                                              <ToggleGroup fx:id="statusToggle" />
+                                          </toggleGroup>
+                                      </RadioButton>
+                                      <RadioButton fx:id="statusActiveRadio" text="النشطة">
+                                          <toggleGroup>
+                                              <fx:reference source="statusToggle" />
+                                          </toggleGroup>
+                                      </RadioButton>
+                                      <RadioButton fx:id="statusCancelledRadio" text="الملغاة">
+                                          <toggleGroup>
+                                              <fx:reference source="statusToggle" />
+                                          </toggleGroup>
+                                      </RadioButton>
+                                  </HBox>
+      
+                                  <Region HBox.hgrow="ALWAYS" />
+      
+                                  <Button fx:id="addRecordButton" styleClass="btn-primary" text="➕ إضافة" />
+                                  <Button fx:id="editRecordButton" disable="true" styleClass="btn-secondary" text="✏️ تعديل" />
+                                  <Button fx:id="closeRecordButton" disable="true" styleClass="btn-secondary" text="🔒 إغلاق" />
+                                  <Button fx:id="deleteRecordButton" disable="true" styleClass="btn-danger" text="🗑️ حذف" />
+                              </HBox>
+      
+                              <!-- شريط التصدير -->
+                              <HBox alignment="CENTER_LEFT" spacing="10" styleClass="soft-box">
+                                  <padding>
+                                      <Insets bottom="8" left="12" right="12" top="8" />
+                                  </padding>
+      
+                                  <Label styleClass="bold" text="تصدير الإجازات" />
+                                  <Label styleClass="text-muted fs-12" text="من:" />
+                                  <TextField fx:id="exportFromField" prefWidth="130" promptText="yyyy-MM-dd" />
+                                  <Label styleClass="text-muted fs-12" text="إلى:" />
+                                  <TextField fx:id="exportToField" prefWidth="130" promptText="yyyy-MM-dd" />
+      
+                                  <Region HBox.hgrow="ALWAYS" />
+      
+                                  <Button fx:id="exportRecordsButton" styleClass="btn-purple" text="📤 تصدير" />
+                              </HBox>
+      
+                              <TableView fx:id="recordsTable" VBox.vgrow="ALWAYS">
+                                  <columns>
+                                      <TableColumn fx:id="colType" prefWidth="160" text="النوع" />
+                                      <TableColumn fx:id="colFrom" prefWidth="110" text="من" />
+                                      <TableColumn fx:id="colTo" prefWidth="110" text="إلى" />
+                                      <TableColumn fx:id="colDays" prefWidth="80" text="الأيام" />
+                                      <TableColumn fx:id="colYear" prefWidth="110" text="سنة الرصيد" />
+                                      <TableColumn fx:id="colStatus" prefWidth="100" text="الحالة" />
+                                      <TableColumn fx:id="colNotes" prefWidth="260" text="ملاحظات" />
+                                  </columns>
+                                  <placeholder>
+                                      <Label styleClass="text-muted" text="لا توجد سجلات" />
+                                  </placeholder>
+                              </TableView>
+      
+                              <!-- ترقيم الصفحات -->
+                              <HBox alignment="CENTER_RIGHT" spacing="10">
+                                  <Label fx:id="recordsPageLabel" styleClass="text-muted fs-12" text="—" />
+                                  <Button fx:id="recordsPrevButton" styleClass="btn-secondary" text="◀ السابق" />
+                                  <Button fx:id="recordsNextButton" styleClass="btn-secondary" text="التالي ▶" />
+                              </HBox>
+                          </VBox>
+                      </Tab>
+      
+                      <!-- ═══ تبويب أذونات التأخير ═══ -->
+                      <Tab fx:id="lateTab" text="أذونات التأخير">
+                          <VBox spacing="10">
+                              <padding>
+                                  <Insets bottom="12" left="12" right="12" top="12" />
+                              </padding>
+      
+                              <HBox alignment="CENTER_LEFT" spacing="10" styleClass="soft-box">
+                                  <padding>
+                                      <Insets bottom="8" left="12" right="12" top="8" />
+                                  </padding>
+                                  <Label styleClass="bold" text="إدارة أذونات التأخير" />
+                                  <Region HBox.hgrow="ALWAYS" />
+                                  <Button fx:id="addLateButton" styleClass="btn-primary" text="➕ إضافة" />
+                                  <Button fx:id="editLateButton" disable="true" styleClass="btn-secondary" text="✏️ تعديل" />
+                                  <Button fx:id="deleteLateButton" disable="true" styleClass="btn-danger" text="🗑️ حذف" />
+                              </HBox>
+      
+                              <SplitPane dividerPositions="0.55" orientation="VERTICAL" VBox.vgrow="ALWAYS">
+                                  <VBox spacing="4">
+                                      <Label maxWidth="Infinity" styleClass="panel-header compact" text="تفاصيل الأذونات" />
+                                      <TableView fx:id="lateTable" VBox.vgrow="ALWAYS">
+                                          <columns>
+                                              <TableColumn fx:id="colLateDate" prefWidth="140" text="التاريخ" />
+                                              <TableColumn fx:id="colLateHours" prefWidth="100" text="الساعات" />
+                                              <TableColumn fx:id="colLateNotes" prefWidth="400" text="ملاحظات" />
+                                          </columns>
+                                      </TableView>
+                                  </VBox>
+      
+                                  <VBox spacing="4">
+                                      <Label maxWidth="Infinity" styleClass="panel-header compact" text="الملخص الشهري — كل 6 ساعات تأخير = يوم خصم" />
+                                      <TableView fx:id="lateMonthTable" VBox.vgrow="ALWAYS">
+                                          <columns>
+                                              <TableColumn fx:id="colMonth" prefWidth="120" text="الشهر" />
+                                              <TableColumn fx:id="colMonthHours" prefWidth="140" text="مجموع الساعات" />
+                                              <TableColumn fx:id="colMonthDeducted" prefWidth="120" text="أيام مخصومة" />
+                                              <TableColumn fx:id="colMonthLeftover" prefWidth="220" text="ساعات متبقية (لا تُرحَّل)" />
+                                          </columns>
+                                      </TableView>
+                                      <Label fx:id="lateTotalLabel" styleClass="bold fs-12" text="إجمالي الأيام المخصومة: —" />
+                                  </VBox>
+                              </SplitPane>
+                          </VBox>
+                      </Tab>
+      
+                      <!-- ═══ تبويب تفاصيل الرصيد ═══ -->
+                      <Tab fx:id="balanceTab" text="تفاصيل الرصيد">
+                          <VBox spacing="10">
+                              <padding>
+                                  <Insets bottom="12" left="12" right="12" top="12" />
+                              </padding>
+      
+                              <Label maxWidth="Infinity" styleClass="panel-header compact" text="تفصيل كل السنوات من تاريخ التعيين" />
+      
+                              <TableView fx:id="balanceTable" VBox.vgrow="ALWAYS">
+                                  <columns>
+                                      <TableColumn fx:id="colBalanceYear" prefWidth="130" text="السنة" />
+                                      <TableColumn fx:id="colBalanceEntitled" prefWidth="110" text="المستحق" />
+                                      <TableColumn fx:id="colBalanceUsed" prefWidth="110" text="المستخدم" />
+                                      <TableColumn fx:id="colBalanceRemaining" prefWidth="110" text="المتبقي" />
+                                      <TableColumn fx:id="colBalanceExpired" prefWidth="100" text="منتهي؟" />
+                                  </columns>
+                                  <placeholder>
+                                      <Label styleClass="text-muted" text="لا توجد بيانات" />
+                                  </placeholder>
+                              </TableView>
+      
+                              <!-- ملخص السنة الحالية -->
+                              <HBox alignment="CENTER_LEFT" spacing="12" styleClass="soft-box">
+                                  <padding>
+                                      <Insets bottom="8" left="12" right="12" top="8" />
+                                  </padding>
+                                  <Label styleClass="text-muted fs-12" text="السنة الحالية:" />
+                                  <Label fx:id="balanceCurrentYearLabel" styleClass="bold fs-14" text="—" />
+                                  <Separator orientation="VERTICAL" />
+                                  <Label styleClass="text-muted fs-12" text="الشريحة:" />
+                                  <Label fx:id="balanceTierLabel" styleClass="bold text-navy fs-14" text="—" />
+                                  <Region HBox.hgrow="ALWAYS" />
+                                  <Label styleClass="text-muted fs-12" text="الرصيد المتاح (الحالي + آخر سنتين بحد أقصى 60):" />
+                                  <Label fx:id="balanceTotalAvailableLabel" styleClass="bold fs-16 text-navy" text="—" />
+                              </HBox>
+                          </VBox>
+                      </Tab>
+      
+                  </TabPane>
+              </VBox>
+          </center>
+      </BorderPane>
+   </content>
+</ScrollPane>
