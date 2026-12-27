@@ -40,7 +40,7 @@ import java.util.ResourceBundle;
 
 public class LoginController implements Initializable {
 
-    private String clientVersion = "v2.2.8";
+    private String clientVersion = "v2.2.10";
 
     @FXML
     private Button btn_cancel;
