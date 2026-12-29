@@ -4,12 +4,11 @@ plugins {
 
     id 'com.gradleup.shadow' version '9.1.0'
     id 'org.graalvm.buildtools.native' version '0.11.1'
-
-
 }
 
 group = 'com.safwat'
-version = '10.01'
+// ✅ الإصدار قابل للتمرير من سطر الأوامر: ./gradlew jpackageApp -PappVersion=10.02
+version = project.findProperty('appVersion') ?: '10.01'
 
 repositories {
     mavenCentral()
@@ -23,9 +22,7 @@ java {
     }
 }
 
-
 application {
-
     mainClass = 'com.safwat.hr.Launcher'
 }
 
@@ -33,11 +30,12 @@ javafx {
     version = '21.0.7'
     modules = ['javafx.controls', 'javafx.fxml', 'javafx.web', 'javafx.graphics', 'javafx.swing', 'javafx.media']
 }
+
 tasks.withType(JavaCompile) {
     options.annotationProcessorPath = configurations.annotationProcessor
 }
-dependencies {
 
+dependencies {
     implementation 'org.controlsfx:controlsfx:11.2.1'
     implementation 'net.synedra:validatorfx:0.6.1'
 
@@ -57,7 +55,6 @@ dependencies {
     implementation 'org.java-websocket:Java-WebSocket:1.5.4'
     implementation 'org.webjars:sockjs-client:1.5.1'
     implementation 'org.webjars:stomp-websocket:2.3.4'
-    //implementation 'org.apache.pdfbox:pdfbox:3.0.1'
     implementation 'org.projectlombok:lombok:1.18.42'
     implementation 'org.apache.pdfbox:pdfbox:3.0.3'
     annotationProcessor 'org.projectlombok:lombok:1.18.42'
@@ -81,7 +78,6 @@ shadowJar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-
 // ===============================
 // jpackage Task - تغليف التطبيق
 // ===============================
@@ -91,29 +87,30 @@ tasks.register('jpackageApp', Exec) {
     dependsOn shadowJar
 
     doFirst {
-        // ---- تحديد نظام التشغيل ----
         def isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows()
 
-        // ---- المسارات الأساسية ----
         def buildDir = layout.buildDirectory.get().asFile
         def jpackageInput = new File(buildDir, 'jpackage-input')
         def shadowJarFile = shadowJar.archiveFile.get().asFile
 
-        // ---- مسار الأيقونة حسب نظام التشغيل ----
         def iconExt = isWindows ? 'ico' : 'png'
         def iconDest = new File(buildDir, "logo.${iconExt}")
 
-        // ---- تنظيف وإعداد مجلد الإدخال ----
+        // ✅ التحقق من وجود الأيقونة قبل المتابعة (jpackage يفشل بدونها)
+        def iconSource = file("src/main/resources/com/safwat/hr/icons/logo.${iconExt}")
+        if (!iconSource.exists()) {
+            throw new GradleException("❌ الأيقونة غير موجودة: ${iconSource.absolutePath}")
+        }
+
         jpackageInput.deleteDir()
         jpackageInput.mkdirs()
 
-        // ---- نسخ الـ shadow jar ----
         project.copy {
             from shadowJarFile
             into jpackageInput
         }
 
-        // ---- استخراج الأيقونة من داخل الـ jar ----
+        // استخراج الأيقونة من داخل الـ jar
         project.copy {
             from project.zipTree(shadowJarFile)
             include "com/safwat/hr/icons/logo.${iconExt}"
@@ -124,7 +121,6 @@ tasks.register('jpackageApp', Exec) {
             includeEmptyDirs = false
         }
 
-        // ---- بناء أمر jpackage بدون --app-content ----
         def jpackageExe = "${System.getProperty('java.home')}/bin/jpackage"
 
         commandLine([
@@ -141,7 +137,6 @@ tasks.register('jpackageApp', Exec) {
     }
 
     doLast {
-        // ---- نسخ subresource بعد ما jpackage يخلص للمسار الصح ----
         def isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows()
         def buildDir = layout.buildDirectory.get().asFile
         def appImageRoot = new File(buildDir, 'jpackage-output/hr-mate')
@@ -160,8 +155,8 @@ tasks.register('jpackageApp', Exec) {
 
         if (subresourceRoot.exists()) {
             project.copy {
-                from subresourceRoot        // elevate.exe + pdfjs/
-                into targetAppDir           // → bin/app/elevate.exe + bin/app/pdfjs/...
+                from subresourceRoot
+                into targetAppDir
             }
             logger.lifecycle("✅ تم نسخ subresource إلى: ${targetAppDir.absolutePath}")
         } else {
