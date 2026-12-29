@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -16,16 +17,17 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * تشغيل وإيقاف الباك إند (jpackage app-image launcher) على ويندوز ولينكس.
+ * تشغيل وإيقاف الباك إند (native launcher) على ويندوز ولينكس.
  *
  * <ul>
  *   <li><b>ويندوز:</b> تشغيل مباشر للـ exe من فولدره.</li>
- *   <li><b>لينكس:</b> نولّد {@code run.sh} في جذر الباكيج يحاكي التشغيل اليدوي
- *       ({@code cd bin && exec ./hr-mate-system}) + ينظف env + يعمل symlink
- *       {@code bin/app → ../app}. الـ Java بتنفذ السكريبت بس.</li>
+ *   <li><b>لينكس:</b> نولّد {@code run.sh} جنب الـ launcher، وهو بيضبط البيئة وبيشغّل الـ launcher من مجلده.
+ *       التوزيع native من غير {@code bin/}، فمفيش symlink ولا تعامل مع مسارات jpackage.</li>
+ *   <li><b>مفتاح JWT:</b> كل تشغيل عادي بيولّد مفتاح جديد ويمرره للباك إند في متغير
+ *       {@code JWT_SECRET}. الباك إند لازم يقراه من {@code app.jwtSecret=${JWT_SECRET:...}}.</li>
  *   <li>الـ PID بيتحفظ في logs/backend.pid.</li>
  *   <li>الإيقاف: بالـ PID + كل العمليات اللي شغالة من نفس الـ launcher، مع أولادها.</li>
- *   <li>خدمة ويندوز: NSSM + sc (ويندوز بس).</li>
+ *   <li>خدمة ويندوز: NSSM + sc (ويندوز بس). الخدمة مابتاخدش مفتاح جديد في كل تشغيل.</li>
  * </ul>
  */
 @Slf4j
@@ -33,29 +35,40 @@ public class BackendService {
 
     static final String SERVICE_NAME = "HR_MATE_Service";
 
+    /** اسم متغير البيئة اللي الباك إند بيقرا منه مفتاح JWT. */
+    static final String JWT_SECRET_ENV = "JWT_SECRET";
+
     private static final String DISPLAY_NAME = "HR_MATE_Service";
     private static final String NSSM_EXE = "nssm.exe";
     private static final String PID_FILE = "backend.pid";
+    private static final String RUN_SCRIPT = "run.sh";
     private static final Pattern SERVICE_LINE = Pattern.compile("SERVICE_NAME\\s*:\\s*(\\S+)");
     private static final Pattern SERVICE_NAME_RE = Pattern.compile("[A-Za-z0-9_.\\-]{1,128}");
+
+    /** 32 byte = 256 bit، الحد الأدنى لـ HS256. */
+    private static final int JWT_SECRET_BYTES = 32;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     /**
      * أسماء الـ launcher المعروفة (بدون .exe).
      */
     private static final List<String> LAUNCHER_NAMES = List.of("hr-mate-system", "HR_MATE", "hr-mate");
     /**
-     * فولدرات التوزيع الداخلية — بنتخطاها وإحنا بندور على الجذر.
+     * فولدرات قديمة من توزيع jpackage، بنتخطاها وإحنا بندور على الجذر.
      */
     private static final List<String> LAYOUT_DIRS = List.of("bin", "lib", "runtime", "app");
 
     /**
      * أقصى مدة نستنى فيها الـ launcher قبل ما نحكم إنه بدأ بنجاح.
-     * على لينكس الـ jpackage launcher بياخد وقت لرفع الـ JVM.
      */
     private static final int STARTUP_GRACE_SECONDS = 10;
 
     private static final String WINDOWS_SERVICE_MSG =
             "ℹ️ خدمة الباك إند مدعومة على ويندوز فقط — على لينكس استخدم الوضع العادي";
+
+    private static final String SERVICE_JWT_WARNING =
+            "⚠️ وضع الخدمة مابيولدش مفتاح JWT جديد في كل تشغيل — الباك إند هيستخدم المفتاح "
+                    + "المتسجل في الخدمة نفسها";
 
     private static volatile BackendService instance;
 
@@ -74,11 +87,24 @@ public class BackendService {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Launcher resolution (jpackage layout)
+    //  JWT secret
     // ══════════════════════════════════════════════════════════════
 
     /**
-     * يحوّل أي مسار (جذر التوزيع، الـ launcher، java، أو jar) لمسار الـ launcher الفعلي.
+     * مفتاح عشوائي جديد لكل تشغيل. مابيتخزنش ومابيتطبعش.
+     */
+    static String newJwtSecret() {
+        byte[] key = new byte[JWT_SECRET_BYTES];
+        RANDOM.nextBytes(key);
+        return Base64.getEncoder().encodeToString(key);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Launcher resolution (native layout)
+    // ══════════════════════════════════════════════════════════════
+
+    /**
+     * يحوّل أي مسار (جذر التوزيع، الـ launcher، أو مسار قديم من jpackage) لمسار الـ launcher الفعلي.
      * يرجع null لو ملقاش حاجة صالحة.
      */
     static Path resolveLauncher(String raw) {
@@ -128,7 +154,7 @@ public class BackendService {
     }
 
     /**
-     * يطلع من المسار لحد ما يلاقي جذر فيه launcher، ويتخطى فولدرات التوزيع الداخلية.
+     * يطلع من المسار لحد ما يلاقي جذر فيه launcher، ويتخطى فولدرات التوزيع القديمة.
      */
     private static Path appRootOf(Path p) {
         Path cur = Files.isDirectory(p) ? p : p.getParent();
@@ -142,15 +168,12 @@ public class BackendService {
 
     /**
      * يدور على الـ launcher في الجذر حسب النظام.
+     * التوزيع الحالي: الـ launcher في نفس الفولدر (ويندوز .exe، لينكس بدون امتداد).
      */
     private static Path findLauncher(Path root) {
         for (String n : LAUNCHER_NAMES) {
-            List<Path> candidates = OsSupport.WINDOWS
-                    ? List.of(root.resolve(n + ".exe"))
-                    : List.of(root.resolve("bin").resolve(n), root.resolve(n));
-            for (Path c : candidates) {
-                if (Files.isRegularFile(c)) return c;
-            }
+            Path c = OsSupport.WINDOWS ? root.resolve(n + ".exe") : root.resolve(n);
+            if (Files.isRegularFile(c)) return c;
         }
         return null;
     }
@@ -215,58 +238,47 @@ public class BackendService {
     // ══════════════════════════════════════════════════════════════
 
     /**
-     * يكتب {@code run.sh} في جذر الباكيج (بجانب bin/) ويخليه قابل للتنفيذ.
+     * يكتب {@code run.sh} جنب الـ launcher ويخليه قابل للتنفيذ.
      *
-     * <p>السكريبت بيحاكي التشغيل اليدوي 100%:
+     * <p>السكريبت:
      * <ol>
-     *   <li>ينظف متغيرات jpackage اللي بتتسرب من الأدمن كونسول
-     *       (JAVA_TOOL_OPTIONS, LD_LIBRARY_PATH, ...).</li>
-     *   <li>يعمل symlink {@code bin/app → ../app} عشان المسارات النسبية في cfg
-     *       (spring.config.location=file:app/config/) تقع على جذر الباكيج
-     *       بدل ما تروح جوه bin/.</li>
-     *   <li>{@code cd bin && exec ./hr-mate-system} — نفس اللي بتعمله يدوي.</li>
+     *   <li>ينظف متغيرات الـ JVM اللي بتتسرب من الأدمن كونسول.
+     *       {@code JWT_SECRET} مابيتنظفش، لأنه بييجي من البرنامج نفسه.</li>
+     *   <li>يضبط {@code APP_STORAGE_ROOT} على {@code app/} جنب الـ launcher.</li>
+     *   <li>يشغّل الـ launcher من مجلده.</li>
      * </ol>
      * idempotent: بيتكتب كل مرة (خفيف) والـ chmod بيتطبق.
      */
     private static Path ensureLinuxRunScript(Path launcher) throws IOException {
         Path home = PathResolver.homeOfLauncher(launcher);
-        Path script = home.resolve("run.sh");
+        Path script = home.resolve(RUN_SCRIPT);
+        String exeName = launcher.getFileName().toString();
 
         String content = """
                 #!/bin/bash
                 # Auto-generated by HR MATE Admin Console.
-                # Simulates: cd bin && ./hr-mate-system
                 set -e
-                
+
                 PKG_ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-                LAUNCHER_DIR="$PKG_ROOT/bin"
-                
-                # 🧹 نظّف متغيرات jpackage اللي بتتسرب من الأدمن كونسول
+
+                # 🧹 نظّف متغيرات JVM اللي بتتسرب من الأدمن كونسول
                 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS JDK_JAVA_OPTIONS
                 unset JAVA_HOME JRE_HOME CLASSPATH
-                unset LD_PRELOAD LD_LIBRARY_PATH APP_STORAGE_ROOT
-                
-                # 🔗 symlink: bin/app → ../app
-                # CWD=bin/ (الـ launcher سعيد) + المسارات النسبية تقع على الجذر
-                if [ ! -e "$LAUNCHER_DIR/app" ] && [ ! -L "$LAUNCHER_DIR/app" ]; then
-                    mkdir -p "$PKG_ROOT/app"
-                    ln -s ../app "$LAUNCHER_DIR/app"
-                fi
-                
+                unset LD_PRELOAD LD_LIBRARY_PATH
+
                 export APP_STORAGE_ROOT="$PKG_ROOT/app"
-                
-                # سجل تشخيصي بسيط
-                mkdir -p "$PKG_ROOT/logs"
+                mkdir -p "$APP_STORAGE_ROOT" "$PKG_ROOT/logs"
+
+                # سجل تشخيصي (من غير قيم الأسرار)
                 {
                     echo "=== $(date) ==="
                     echo "PKG_ROOT=$PKG_ROOT"
-                    echo "CWD_AFTER_CD=$LAUNCHER_DIR"
-                    env | grep -iE 'java|jre|ld_|class' || true
+                    echo "JWT_SECRET_SET=${JWT_SECRET:+yes}"
                 } >> "$PKG_ROOT/logs/backend-script.log"
-                
-                cd "$LAUNCHER_DIR"
-                exec ./hr-mate-system "$@"
-                """;
+
+                cd "$PKG_ROOT"
+                exec "./__EXE__" "$@"
+                """.replace("__EXE__", exeName);
 
         Files.writeString(script, content, StandardCharsets.UTF_8);
         script.toFile().setExecutable(true, false);
@@ -312,23 +324,33 @@ public class BackendService {
     //  Start / Stop
     // ══════════════════════════════════════════════════════════════
 
+    /**
+     * في الوضع العادي: بيتقفل أي تشغيل قديم ويتشغل بمفتاح JWT جديد.
+     * في وضع الخدمة: لو الخدمة شغالة بترجع true، ومابتغيرش المفتاح.
+     */
     public synchronized boolean start(String backendPath, boolean asService) {
         if (backendPath == null || backendPath.isBlank()) {
             say("❌ مسار الباك إند فاضي");
             return false;
         }
-        if (isRunning()) {
-            say("ℹ️ الباك إند شغال بالفعل");
-            return true;
+        if (asService) {
+            if (isRunning()) {
+                say("ℹ️ الباك إند شغال بالفعل");
+                return true;
+            }
+            say(SERVICE_JWT_WARNING);
+            return startService();
         }
-        return asService ? startService() : startNormal(backendPath);
+        return startNormal(backendPath);
     }
 
     /**
      * تشغيل الباك إند:
      * <ul>
+     *   <li>لو شغال من قبل: بيتقفل الأول، لأن نسخته القديمة مابتعرفش المفتاح الجديد.</li>
+     *   <li>بيولّد مفتاح JWT جديد ويمرره في متغير البيئة {@code JWT_SECRET}.</li>
      *   <li>ويندوز: تنفيذ مباشر للـ exe من فولدره.</li>
-     *   <li>لينكس: توليد {@code run.sh} وتنفيذه — السكريبت بيحاكي التشغيل اليدوي.</li>
+     *   <li>لينكس: توليد {@code run.sh} جنب الـ launcher وتنفيذه.</li>
      * </ul>
      */
     public synchronized boolean startNormal(String backendPath) {
@@ -340,10 +362,13 @@ public class BackendService {
                 say("❌ الـ launcher غير موجود: " + exe);
                 return false;
             }
+
             if (isRunning(exe)) {
-                lastExe = exe;
-                say("ℹ️ الباك إند شغال بالفعل");
-                return true;
+                say("🔄 الباك إند شغال بمفتاح قديم، هيتعاد تشغيله بمفتاح جديد");
+                if (!stopExe(exe)) {
+                    say("❌ تعذر إيقاف الباك إند القديم، التشغيل اتلغى");
+                    return false;
+                }
             }
 
             Path logFile = OsSupport.logsDir().resolve("backend.log");
@@ -359,12 +384,16 @@ public class BackendService {
                 pb = new ProcessBuilder(exe.toString())
                         .directory(workDir.toFile());
             } else {
-                // لينكس: نولّد run.sh في جذر الباكيج ونشغّله
+                // لينكس: نولّد run.sh جنب الـ launcher ونشغّله
                 Path script = ensureLinuxRunScript(exe);
                 say("🔄 تشغيل عبر run.sh: " + script);
                 pb = new ProcessBuilder("/bin/bash", script.toString());
-                // مش بنحدد directory — السكريبت بيعمل cd بنفسه
+                // مش بنحدد directory، السكريبت بيعمل cd بنفسه
             }
+
+            // 🔐 مفتاح JWT جديد لكل تشغيل. مابيتطبعش ومابيتخزنش.
+            pb.environment().put(JWT_SECRET_ENV, newJwtSecret());
+            say("🔐 تم توليد مفتاح JWT جديد لهذا التشغيل");
 
             pb.redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()));
@@ -424,9 +453,15 @@ public class BackendService {
     }
 
     private boolean stopNormal() {
-        try {
-            Path exe = currentExe();
+        return stopExe(currentExe());
+    }
 
+    /**
+     * يقفل كل العمليات اللي تخص launcher معين (بالـ PID المحفوظ + بالاسم).
+     * لو exe = null بيقفل بالـ PID بس.
+     */
+    private boolean stopExe(Path exe) {
+        try {
             Set<ProcessHandle> targets = new LinkedHashSet<>();
             readPid().flatMap(ProcessRunner::handle)
                     .filter(h -> exe == null || ProcessRunner.matchesExe(h, exe))

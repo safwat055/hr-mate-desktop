@@ -6,14 +6,14 @@ import java.nio.file.Paths;
 import java.util.Optional;
 
 /**
- * يكتشف بنية التوزيع تلقائياً:
+ * يكتشف بنية التوزيع تلقائياً (native، من غير bin/):
  * <pre>
  *   hr-mate-win/
  *   ├── hr-mate/         ← الفرونت
  *   ├── hr-mate-system/  ← الباك إند (فيه app/ = مكان الإعدادات والتخزين)
  *   └── pgsql/           ← قاعدة البيانات
  * </pre>
- * على لينكس الـ launcher بيكون جوه bin/، لكن الجذر (الـ home) بيفضل هو المرجع لكل المسارات.
+ * الـ launcher بيكون في مجلد التطبيق نفسه، والجذر هو المرجع لكل المسارات.
  */
 public final class PathResolver {
 
@@ -47,7 +47,7 @@ public final class PathResolver {
 
         // ══════════════ Backend ══════════════
 
-        /** جذر الباك إند — هنا بيتشغل، وهنا فيه app/ */
+        /** جذر الباك إند، وهنا بيتشغل وفيه app/ */
         public Path backendHome() {
             return backend;
         }
@@ -57,12 +57,8 @@ public final class PathResolver {
             return backend.resolve("app");
         }
 
-        /** الـ launcher الفعلي: bin/hr-mate-system على لينكس، والـ exe في الجذر على ويندوز. */
+        /** الـ launcher الفعلي داخل مجلد الباك إند: hr-mate-system على لينكس، و hr-mate-system.exe على ويندوز. */
         public Path backendExe() {
-            if (!win()) {
-                Path inBin = backend.resolve("bin").resolve("hr-mate-system");
-                if (Files.isRegularFile(inBin)) return inBin;
-            }
             return backend.resolve(win() ? "hr-mate-system.exe" : "hr-mate-system");
         }
 
@@ -105,22 +101,21 @@ public final class PathResolver {
     }
 
     /**
-     * يحسب جذر التوزيع (home) من مسار الـ launcher.
-     * لو الـ launcher جوه bin/ بيطلع فوق لجذر التوزيع، وإلا بيرجع فولدر الـ launcher نفسه.
-     * <p>
-     * ده المرجع الوحيد لمكان التشغيل (working directory) ولمكان app/ على ويندوز ولينكس.
+     * مجلد الـ launcher نفسه. التوزيع الحالي native من غير bin/.
      */
     public static Path homeOfLauncher(Path launcher) {
-        Path dir = launcher.toAbsolutePath().normalize().getParent();
-        if (dir != null && dir.getFileName() != null
-                && "bin".equals(dir.getFileName().toString())) {
-            return dir.getParent();
-        }
-        return dir;
+        return launcher.toAbsolutePath().normalize().getParent();
     }
 
     /**
-     * يبدأ من user.dir ويصعد للأعلى للبحث عن التوقيع
+     * من مجلد الفرونت (hr-mate/) يرجع جذر التوزيع (hr-mate-win/).
+     */
+    public static Path rootFromFrontendHome(Path frontendHome) {
+        return frontendHome.toAbsolutePath().normalize().getParent();
+    }
+
+    /**
+     * يبدأ من user.dir ويصعد للأعلى للبحث عن التوقيع.
      */
     public static Optional<Distribution> detect() {
         Path cursor = Paths.get(System.getProperty("user.dir")).toAbsolutePath();

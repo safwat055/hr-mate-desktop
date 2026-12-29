@@ -1,11 +1,9 @@
 package com.safwat.hr.controller._public.system;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Locale;
-import java.util.stream.Stream;
 
 /**
  * أدوات مشتركة: اكتشاف نظام التشغيل، والمسارات، وصلاحيات التنفيذ.
@@ -43,14 +41,16 @@ final class OsSupport {
     }
 
     /**
-     * يدي صلاحية التنفيذ لكل ملفات الفولدر.
-     * لو النسخة اتنقلت من ZIP أو فلاشة على لينكس، صلاحيات التنفيذ بتضيع.
+     * يدي صلاحية التنفيذ لملفات محددة بس (على لينكس).
+     * بيتعمل نداء عليها للملفات التنفيذية بس (launcher و binaries بتاعة PostgreSQL)،
+     * مش لكل الفولدر، عشان ملفات الإعدادات ما تبقاش executable.
      */
-    static void makeExecutable(Path dir) throws IOException {
-        if (WINDOWS || dir == null || !Files.isDirectory(dir)) return;
-        try (Stream<Path> files = Files.walk(dir)) {
-            files.filter(Files::isRegularFile)
-                    .forEach(p -> p.toFile().setExecutable(true, false));
+    static void makeExecutable(Path... files) {
+        if (WINDOWS || files == null) return;
+        for (Path p : files) {
+            if (p != null && Files.isRegularFile(p)) {
+                p.toFile().setExecutable(true, false);
+            }
         }
     }
 }

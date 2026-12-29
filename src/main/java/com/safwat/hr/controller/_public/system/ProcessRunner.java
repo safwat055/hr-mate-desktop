@@ -23,7 +23,7 @@ final class ProcessRunner {
     static final int SVC_RUNNING = 4;
 
     /**
-     * سطور sc query: "TYPE : 10 ..." و"STATE : 4 ..." — بنعتمد على الأرقام مش الكلمات عشان الترجمة.
+     * سطور sc query: "TYPE : 10 ..." و"STATE : 4 ..."، بنعتمد على الأرقام مش الكلمات عشان الترجمة.
      */
     private static final Pattern SC_NUMBER = Pattern.compile("(?m)^\\s*\\S[^:\\n]*:\\s*(\\d+)\\s+");
 
@@ -104,19 +104,11 @@ final class ProcessRunner {
     }
 
     /**
-     * مطابقة أكثر أماناً بين عملية ومسار launcher.
-     * على لينكس، {@code Info.command()} ممكن يرجع مسار مختلف شكلياً:
-     * <ul>
-     *   <li>الـ launcher ممكن يكون wrapper script شغّل الـ binary الحقيقي.</li>
-     *   <li>jpackage launcher على لينكس بيفضل نفس العملية، لكن بعض التوزيعات
-     *       بتعمل exec للـ java فبيتغير الأمر.</li>
-     *   <li>أحياناً الـ command بيرجع بدون extension أو بشكل مختصر.</li>
-     * </ul>
-     * عشان كده بنقبل المطابقة لو أي من الآتي اتحقق:
+     * مطابقة بين عملية ومسار launcher.
+     * الـ launcher دلوقتي native (مش jpackage، ومش داخل bin/)، فالمطابقة بتتم على:
      * <ul>
      *   <li>المسار الكامل مطابق (بعد resolve للـ symlinks).</li>
-     *   <li>اسم الملف مطابق لاسم الـ launcher.</li>
-     *   <li>الأمر java وجذر التوزيع موجود في الـ command line.</li>
+     *   <li>اسم الملف مطابق لاسم الـ launcher (بدون .exe على ويندوز).</li>
      * </ul>
      */
     static boolean matchesExe(ProcessHandle h, Path exe) {
@@ -145,26 +137,8 @@ final class ProcessRunner {
         // 3) اسم الملف مطابق (best-effort لما الـ command مختصر)
         String cmdName = fileName(cmd);
         String exeName = exe.getFileName().toString();
-        if (cmdName != null && (cmdName.equals(exeName) || stripExe(cmdName).equals(stripExe(exeName)))) {
-            return true;
-        }
-
-        // 4) لينكس: الأمر java والـ cwd أو الـ jar يشاور على التوزيع
-        if (!OsSupport.WINDOWS && ("java".equals(cmdName) || "javaw".equals(cmdName))) {
-            Optional<String[]> args = h.info().arguments();
-            if (args.isPresent()) {
-                Path home = exe.getParent();
-                if (home != null && home.getParent() != null) home = home.getParent(); // بنطلع لجذر التوزيع
-                if (home != null) {
-                    String homeStr = home.toString();
-                    for (String a : args.get()) {
-                        if (a != null && a.contains(homeStr)) return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        return cmdName != null
+                && (cmdName.equals(exeName) || stripExe(cmdName).equals(stripExe(exeName)));
     }
 
     private static String fileName(String cmd) {
@@ -179,7 +153,7 @@ final class ProcessRunner {
     }
 
     /**
-     * كل العمليات اللي شغالة من نفس الملف بالظبط (المسار الكامل).
+     * كل العمليات اللي شغالة من نفس الملف بالظبط.
      */
     static List<ProcessHandle> findByExecutable(Path exe) {
         if (exe == null) return List.of();
