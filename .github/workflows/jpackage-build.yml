@@ -22,21 +22,10 @@ on:
         default: true
 
 jobs:
-  build:
-    name: Build ${{ matrix.platform }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-            enabled: ${{ inputs.build_windows }}
-          - os: ubuntu-latest
-            platform: linux
-            enabled: ${{ inputs.build_linux }}
-    runs-on: ${{ matrix.os }}
-    if: ${{ matrix.enabled }}
-
+  build-windows:
+    name: Build windows
+    if: ${{ inputs.build_windows }}
+    runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,8 +39,69 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Grant execute permission for gradlew (Linux)
-        if: matrix.platform == 'linux'
+      - name: Build shadowJar
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.app_version }}" ]; then
+            ./gradlew shadowJar -PappVersion=${{ inputs.app_version }}
+          else
+            ./gradlew shadowJar
+          fi
+
+      - name: Run jpackage
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.app_version }}" ]; then
+            ./gradlew jpackageApp -PappVersion=${{ inputs.app_version }}
+          else
+            ./gradlew jpackageApp
+          fi
+
+      - name: Verify output exists
+        shell: bash
+        run: |
+          if [ ! -d "build/jpackage-output/hr-mate" ]; then
+            echo "❌ مجلد المخرجات غير موجود"
+            ls -la build/
+            exit 1
+          fi
+          echo "✅ المخرجات:"
+          ls -la build/jpackage-output/hr-mate
+
+      - name: Upload artifact
+        if: ${{ inputs.upload_artifacts }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hr-mate-windows-${{ inputs.app_version || 'default' }}
+          path: build/jpackage-output/hr-mate
+          retention-days: 14
+
+      - name: Print summary
+        shell: bash
+        run: |
+          echo "### ✅ اكتمل بناء windows" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- الإصدار: \`${{ inputs.app_version || 'default (10.01)' }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- المسار: \`build/jpackage-output/hr-mate\`" >> $GITHUB_STEP_SUMMARY
+
+  build-linux:
+    name: Build linux
+    if: ${{ inputs.build_linux }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build shadowJar
@@ -87,14 +137,14 @@ jobs:
         if: ${{ inputs.upload_artifacts }}
         uses: actions/upload-artifact@v4
         with:
-          name: hr-mate-${{ matrix.platform }}-${{ inputs.app_version || 'default' }}
+          name: hr-mate-linux-${{ inputs.app_version || 'default' }}
           path: build/jpackage-output/hr-mate
           retention-days: 14
 
       - name: Print summary
         shell: bash
         run: |
-          echo "### ✅ اكتمل بناء ${{ matrix.platform }}" >> $GITHUB_STEP_SUMMARY
+          echo "### ✅ اكتمل بناء linux" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- الإصدار: \`${{ inputs.app_version || 'default (10.01)' }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- المسار: \`build/jpackage-output/hr-mate\`" >> $GITHUB_STEP_SUMMARY
